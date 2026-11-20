@@ -8,6 +8,6 @@
 // Detatiled camera format enumeration
 #define CAM_DESCR 1
 
-#define PROCESS_TRACKER 0
-#define PROCESS_ANCHOR  1
+#define PROCESS_TRACKER 1
+#define PROCESS_ANCHOR  0
 

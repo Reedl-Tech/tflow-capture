@@ -22,18 +22,18 @@
     <LoadAllSymbols>disabled</LoadAllSymbols>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='6.6-8dev|ARM64'">
-    <RemoteTarget>-1293454544;192.168.1.102 (username=, port=22, authentication=Password)</RemoteTarget>
+    <RemoteTarget>-1880260558;192.168.1.104 (username=, port=22, authentication=Password)</RemoteTarget>
     <RemoteDebuggerCommand>/home/root/tflow-capture</RemoteDebuggerCommand>
     <RemoteDebuggerWorkingDirectory>/home/root/</RemoteDebuggerWorkingDirectory>
     <RemoteDebuggingMode>gdbserver</RemoteDebuggingMode>
     <DebuggerFlavor>LinuxDebugger</DebuggerFlavor>
-    <RemoteDebuggingTarget>4573005;192.168.2.2 (username=, port=22, authentication=Password)</RemoteDebuggingTarget>
+    <RemoteDebuggingTarget>412693450;192.168.128.77 (username=, port=22, authentication=Password)</RemoteDebuggingTarget>
     <AdditionalDebuggerCommands>set substitute-path /usr/src/debug/tflow-capture/1.0-r0 /home/av/compulab-nxp-bsp/build-ucm-imx8m-plus/workspace/sources/tflow-capture</AdditionalDebuggerCommands>
     <RemoteGDBPath>C:\MyWorks\LKD\tflow-sdk\gdb\aarch64-none-elf-gdb.exe</RemoteGDBPath>
     <LoadAllSymbols>disabled</LoadAllSymbols>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='8dev_scarthgap|ARM64'">
-    <RemoteTarget>-1880260558;192.168.1.104 (username=, port=22, authentication=Password)</RemoteTarget>
+    <RemoteTarget>-1880260558;192.168.1.103 (username=, port=22, authentication=Password)</RemoteTarget>
     <RemoteDebuggerCommand>/root/tflow-capture</RemoteDebuggerCommand>
     <RemoteDebuggerWorkingDirectory>/root/</RemoteDebuggerWorkingDirectory>
     <RemoteDebuggingMode>gdbserver</RemoteDebuggingMode>

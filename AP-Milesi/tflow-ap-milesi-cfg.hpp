@@ -19,7 +19,7 @@ public:
         .type = TFlowCtrlUI::UICTRL_TYPE::EDIT,
         .size = 21
     };
-
+    
     struct uictrl ui_edit_serial_name = {
         .label = "Serial port name",
         .type = TFlowCtrlUI::UICTRL_TYPE::EDIT,

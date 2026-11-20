@@ -68,19 +68,106 @@ TFlowMilesi::TFlowMilesi(MainContextPtr _context, const TFlowMilesiCfg::cfg_mile
     aux_data_size = 1024*1024;
     aux_data_buf = (uint8_t*)calloc(1, aux_data_size);
 
-    // 0x494D5531 IMU1
+    ap_imu_milesi.sign = 0x4D4C5332;   // MLS2
+    ap_imu_milesi.roll             = NAN;   /*< [rad] Roll angle  (-pi..+pi) */
+    ap_imu_milesi.pitch            = NAN;   /*< [rad] Pitch angle (-pi..+pi) */
+    ap_imu_milesi.yaw              = NAN;   /*< [rad] Yaw angle   (-pi..+pi) */
+    ap_imu_milesi.altitude_local   = NAN;
+    ap_imu_milesi.altitude_msl     = NAN;
+    ap_imu_milesi.altitude_terrain = NAN;
+    ap_imu_milesi.loc_ned_x        = NAN;
+    ap_imu_milesi.loc_ned_y        = NAN;
+    ap_imu_milesi.loc_ned_z        = NAN;
+    ap_imu_milesi.gps_fix_type     = 0;
+    ap_imu_milesi.gps_lat          = NAN;
+    ap_imu_milesi.gps_lon          = NAN;
+    ap_imu_milesi.gps_alt_msl      = NAN;
+    ap_imu_milesi.airspeed         = NAN;
 
-    ap_imu_milesi.sign = 0x4D4C5331;   // MLS1
     ap_imu_anchor.sign = 0x414E4331;   // ANC1
     
     user_jstk_ctrl.sign = 0x4A53544B;   // JSTK
     user_jstk_ctrl_updated = 0;
 
-    OpenMg();
+    heart_beat_ts.tv_sec = 0;
+    heart_beat_ts.tv_nsec = 0;
+
+    // OpenMg();
 }
 
 int TFlowMilesi::onCaptureMsgRcv(const TFlowBufPck::pck &in_msg)
 {
+    struct timespec now_ts;
+    clock_gettime(CLOCK_MONOTONIC, &now_ts);
+
+    if (in_msg.hdr.id != TFLOWBUF_MSG_CUSTOM_ANCHOR) {
+        return 0;
+    }
+
+    const TFlowAnchorMsg in_msg_anc = *((const TFlowAnchorMsg*)&in_msg);
+
+    uint16_t anchor_yaw = 
+        (in_msg_anc.north_azimuth != 0) ? in_msg_anc.north_azimuth : 36000;
+
+    if (in_msg_anc.flags & 0x01) {
+        // ignore coordinate
+        anchor_yaw = 0;
+    }
+
+    if (in_msg_anc.flags & 0x02) {
+        // ignore velocity
+        // ???
+    }
+
+    uint16_t ignore_flags =
+        GPS_INPUT_IGNORE_FLAG_ALT                 |
+        GPS_INPUT_IGNORE_FLAG_HDOP                |
+        GPS_INPUT_IGNORE_FLAG_VDOP                |
+        GPS_INPUT_IGNORE_FLAG_VEL_HORIZ           |
+        GPS_INPUT_IGNORE_FLAG_VEL_VERT            | 
+        GPS_INPUT_IGNORE_FLAG_SPEED_ACCURACY      |
+        GPS_INPUT_IGNORE_FLAG_HORIZONTAL_ACCURACY |
+        GPS_INPUT_IGNORE_FLAG_VERTICAL_ACCURACY;
+
+    // No logic here - just repack data to AP message
+    uint8_t buf[128];
+    uint16_t buff_len = mavlink_msg_gps_input_pack(
+        1,                                  // uint8_t system_id   (PX4)
+        MAV_COMP_ID_ONBOARD_COMPUTER2,      // uint8_t component_id
+        &gps_input_msg,                     // mavlink_message_t* msg,
+        now_ts.tv_nsec / 1000,              // time_usec
+        2,                                  // gps_id          
+        ignore_flags,                       // ignore_flags    
+        0,                                  // time_week_ms    
+        0,                                  // time_week       
+        2,                                  // fix_type  - 2D fix      
+        in_msg_anc.lat,                     // lat [degE7]
+        in_msg_anc.lon,                     // lon [degE7]
+        0.f,                                // alt                  not in use
+        0.f,                                // hdop                 not in use
+        0.f,                                // vdop                 not in use
+        0.f,                                // vn                   not in use   
+        0.f,                                // ve                   not in use   
+        0.f,                                // vd                   not in use   
+        0.f,                                // speed_accuracy       not in use   
+        0.f,                                // horiz_accuracy       not in use   
+        0.f,                                // vert_accuracy        not in use   
+        1,                                  // satellites_visible   
+        anchor_yaw);                        // yaw [cdeg]
+
+    assert(buff_len < sizeof(buf));
+
+    uint16_t gps_input_len = mavlink_msg_to_send_buffer(buf, &gps_input_msg);
+
+    int rc = UDPDataSend(buf, gps_input_len);
+
+    PRESC(0x7F) {
+        g_info("ANCHOR -> GCS [GPS_INPUT] ll=[%.6f  %.6f]  Az=%.1fdeg",
+            (float)in_msg_anc.lat / 1e7f,
+            (float)in_msg_anc.lon / 1e7f,
+            (float)in_msg_anc.north_azimuth / 100);
+    }
+
     return 0;
 }
 
@@ -89,6 +176,39 @@ void TFlowMilesi::onIdle(const struct timespec &now_ts)
     TFlowSerial::onIdle(now_ts);
 
     TFlowUDP::onIdle(now_ts);
+
+    sendHeartBeat(now_ts);
+}
+
+void TFlowMilesi::sendHeartBeat(const struct timespec &now_ts)
+{
+    
+    if (diff_timespec_msec(&now_ts, &heart_beat_ts) < 1000) {
+        return;
+    }
+
+    uint8_t buf[32];
+    uint16_t buff_len = mavlink_msg_heartbeat_pack(
+        1,                                  // uint8_t system_id   (PX4)
+        MAV_COMP_ID_ONBOARD_COMPUTER2,      // uint8_t component_id
+        &heartbeat_msg,                     // mavlink_message_t* msg,
+        MAV_TYPE_ONBOARD_CONTROLLER,        // uint8_t type, 
+        MAV_AUTOPILOT_PX4,                  // uint8_t autopilot,
+        MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,  // uint8_t base_mode
+        0,                                  // uint32_t custom_mode,
+        MAV_STATE_ACTIVE);                  // uint8_t system_status
+
+    assert(buff_len < sizeof(buf));
+
+    uint16_t hb_len = mavlink_msg_to_send_buffer(buf, &heartbeat_msg);
+
+    int rc = UDPDataSend(buf, hb_len);
+
+    PRESC(0x03) {
+        g_info("ANCHOR -> AP [HEARTBEAT] seq=%5d", heartbeat_msg.seq);
+        heart_beat_ts = now_ts;
+    }
+
 }
 
 int TFlowMilesi::onBufTargeting(uint8_t* buf, size_t max_size)
@@ -130,10 +250,10 @@ int TFlowMilesi::onBufUserctrl(uint8_t* buf, size_t max_size)
 
 int TFlowMilesi::onBufAPIMU_Milesi(uint8_t* buf, size_t max_size)
 {
-    if ( max_size < sizeof(imu_milesi_v0)) return 0;
+    if ( max_size < sizeof(imu_milesi_v2)) return 0;
 
-    memcpy(buf, &ap_imu_milesi, sizeof(imu_milesi_v0));
-    return sizeof(imu_milesi_v0);
+    memcpy(buf, &ap_imu_milesi, sizeof(imu_milesi_v2));
+    return sizeof(imu_milesi_v2);
 }
 
 int TFlowMilesi::onBufAPIMU_Anchor(uint8_t* buf, size_t max_size)
@@ -199,7 +319,7 @@ void TFlowMilesi::onMavlinkAP_GimbalAttitude(const mavlink_gimbal_device_attitud
 void TFlowMilesi::onMavlinkAP_Attitude(const mavlink_attitude_t& att)
 {
     // Betaflight default rate: ~128ms -> ~8Hz
-    // TODO: Need to be rised to atleast 25Hz for normal Processing
+    // TODO: Need to be rise to atleast 50Hz for normal Processing
 
     struct timespec now_ts;
     clock_gettime(CLOCK_MONOTONIC, &now_ts);
@@ -221,9 +341,16 @@ void TFlowMilesi::onMavlinkAP_Attitude(const mavlink_attitude_t& att)
     ap_imu_anchor.yaw   = att.yaw;
 #endif 
 
-    PRESC(0x1F) {
-        g_info("ATT_E: roll=%5.1f pitch=%5.1f yaw=%5.1f",
-            RAD2DEG(att.roll), RAD2DEG(att.pitch), RAD2DEG(att.yaw));
+    PRESC(0x3F) {
+        static struct timespec last_ts = { 0, 0 };
+        double att_rate = -1;
+        if (last_ts.tv_sec) {
+            att_rate = (double)1000 * _presc_period / ( diff_timespec_msec(&now_ts, &last_ts));
+        }
+        g_info("ATT_E: roll=%5.1f pitch=%5.1f yaw=%5.1f rate=%.1fHz",
+            RAD2DEG(att.roll), RAD2DEG(att.pitch), RAD2DEG(att.yaw), att_rate);
+
+        last_ts = now_ts;
     }
 
 }
@@ -237,13 +364,6 @@ void TFlowMilesi::onMavlinkAP_AttitudeQ(const mavlink_attitude_quaternion_t &att
     //ap_imu.tv_usec = now_ts.tv_nsec / 1000;
 
 #if PROCESS_TRACKER
-    ap_imu_milesi.qw = attq.q1;
-    ap_imu_milesi.qx = attq.q2;
-    ap_imu_milesi.qy = attq.q3;
-    ap_imu_milesi.qz = attq.q4;
-    ap_imu_milesi.rollspeed  = attq.rollspeed;
-    ap_imu_milesi.pitchspeed = attq.pitchspeed;
-    ap_imu_milesi.yawspeed   = attq.yawspeed;
 
 #elif PROCESS_ANCHOR
     ap_imu_anchor.qw = attq.q1;
@@ -262,6 +382,7 @@ void TFlowMilesi::onMavlinkAP_AttitudeQ(const mavlink_attitude_quaternion_t &att
     q_yaw   = quaternion_yaw  (attq.q1, attq.q2, attq.q3, attq.q4);
 
     PRESC(-1) {
+        // Just to copare quaternion and Euclidean angles
         g_info("ATT_Q: roll=%5.1f pitch=%5.1f yaw=%5.1f",
             RAD2DEG(q_roll), RAD2DEG(q_pitch), RAD2DEG(q_yaw));
     }
@@ -275,9 +396,15 @@ void TFlowMilesi::onMavlinkAP_Altitude(const mavlink_altitude_t &alt)
     //ap_imu.tv_sec = now_ts.tv_sec; 
     //ap_imu.tv_usec = now_ts.tv_nsec / 1000;
 
+#if PROCESS_TRACKER
+    ap_imu_milesi.altitude_local   = alt.altitude_local;
+    ap_imu_milesi.altitude_msl     = alt.altitude_amsl;
+    ap_imu_milesi.altitude_terrain = alt.altitude_terrain;
+#elif PROCESS_ANCHOR
     ap_imu_anchor.altitude_local   = alt.altitude_local;
     ap_imu_anchor.altitude_msl     = alt.altitude_amsl;
     ap_imu_anchor.altitude_terrain = alt.altitude_terrain;
+#endif
 
     PRESC(0x1F) {
         g_info("ALT: local=%5.1f amsl=%5.1f terr=%5.1f home=%5.1f mono=%5.1f",
@@ -289,11 +416,11 @@ void TFlowMilesi::onMavlinkAP_Altitude(const mavlink_altitude_t &alt)
 
 void TFlowMilesi::onMavlinkAP_GLOBAL_POSITION_INT_COV(const mavlink_global_position_int_cov_t& global_position_int_cov)
 {
-    ap_imu_anchor.gps_lat     = (float)global_position_int_cov.lat / 1e+7f;
-    ap_imu_anchor.gps_lon     = (float)global_position_int_cov.lat / 1e+7f;
-    ap_imu_anchor.gps_alt_msl = (float)global_position_int_cov.alt / 1000;
+    //ap_imu_anchor.gps_lat     = (float)global_position_int_cov.lat / 1e+7f;
+    //ap_imu_anchor.gps_lon     = (float)global_position_int_cov.lon / 1e+7f;
+    //ap_imu_anchor.gps_alt_msl = (float)global_position_int_cov.alt / 1000;
 
-    PRESC(0x1F) {
+    PRESC(-1) {
         g_info("GLOBAL_POSITION_INT_COV: est=%d lat=%5.1f lon=%5.1f alt=%5.1f ralt=%5.1f",
             (int)global_position_int_cov.estimator_type,
             (float)global_position_int_cov.lat / 1e+7f,
@@ -304,8 +431,18 @@ void TFlowMilesi::onMavlinkAP_GLOBAL_POSITION_INT_COV(const mavlink_global_posit
 }
 void TFlowMilesi::onMavlinkAP_GLOBAL_POSITION_INT(const mavlink_global_position_int_t& global_position_int)
 {
-    PRESC(0x1F) {
-        g_info("GLOBAL_POSITION_INT: lat=%5.1f lon=%5.1f alt=%5.1f ralt=%5.1f",
+#if PROCESS_TRACKER
+    ap_imu_milesi.gps_lat     = (float)global_position_int.lat / 1e+7f;
+    ap_imu_milesi.gps_lon     = (float)global_position_int.lon / 1e+7f;
+    ap_imu_milesi.gps_alt_msl = (float)global_position_int.alt / 1000;
+#elif PROCESS_ANCHOR
+    ap_imu_anchor.gps_lat     = (float)global_position_int.lat / 1e+7f;
+    ap_imu_anchor.gps_lon     = (float)global_position_int.lon / 1e+7f;
+    ap_imu_anchor.gps_alt_msl = (float)global_position_int.alt / 1000;
+#endif
+
+    PRESC(0x3F) {
+        g_info("GLOBAL_POSITION_INT: lat=%8.5f lon=%8.5f alt=%5.1f ralt=%5.1f",
             (float)global_position_int.lat / 1e+7f,
             (float)global_position_int.lon / 1e+7f,
             (float)global_position_int.alt / 1000,             // In meters
@@ -314,13 +451,23 @@ void TFlowMilesi::onMavlinkAP_GLOBAL_POSITION_INT(const mavlink_global_position_
 }
 void TFlowMilesi::onMavlinkAP_GPS_RAW_INT(const mavlink_gps_raw_int_t& gps_raw_int)
 {
-    PRESC(0x1F) {
-        g_info("GPS_RAW_INT: lat=%5.1f lon=%5.1f alt=%5.1f",
+    PRESC(-1) {
+        g_info("GPS_RAW_INT: lat=%8.5f lon=%8.5f alt=%5.1f",
             (float)gps_raw_int.lat / 1e+7f,
             (float)gps_raw_int.lon / 1e+7f,
             (float)gps_raw_int.alt / 1000);    // In meters
     }
 }
+
+void TFlowMilesi::onMavlinkAP_VFR_HUD(const mavlink_vfr_hud_t& vfr_hud)
+{
+    ap_imu_milesi.airspeed = vfr_hud.airspeed;
+    PRESC(0x03) {
+        g_info("VFR_HUD: airspeedt=%5.1f",
+            vfr_hud.airspeed);
+    }
+}
+
 void TFlowMilesi::onMavlinkAP_LOCAL_POSITION_NED_COV(const mavlink_local_position_ned_cov_t& local_position_ned_cov)
 {
     PRESC(0x1F) {
@@ -334,9 +481,15 @@ void TFlowMilesi::onMavlinkAP_LOCAL_POSITION_NED_COV(const mavlink_local_positio
 
 void TFlowMilesi::onMavlinkAP_LOCAL_POSITION_NED(const mavlink_local_position_ned_t& local_position_ned)
 {
+#if PROCESS_TRACKER
+    ap_imu_milesi.loc_ned_x = local_position_ned.x;
+    ap_imu_milesi.loc_ned_y = local_position_ned.y;
+    ap_imu_milesi.loc_ned_z = local_position_ned.z;
+#elif PROCESS_ANCHOR
     ap_imu_anchor.loc_ned_x = local_position_ned.x;
     ap_imu_anchor.loc_ned_y = local_position_ned.y;
     ap_imu_anchor.loc_ned_z = local_position_ned.z;
+#endif
 
     PRESC(0x1F) {
         g_info("LOCAL_POSITION_NED: [NED] x=%5.1f y=%5.1f z=%5.1f",
@@ -355,9 +508,18 @@ void TFlowMilesi::onMavlinkAP(const mavlink_message_t &msg, const mavlink_status
     //       4) avoid ATTITUDE and other STATUS (battery, RSSI, etc.) packets duplication
     //       5) Collect attitude
 
+    int rc = 0;
     uint8_t buf[300];
     uint16_t len = mavlink_msg_to_send_buffer(buf, &msg);
-    int rc = UDPDataSend(buf, len);
+
+#if PROCESS_TRACKER
+    // In Milesi Tracker configuration we act as a hub between GC and AP
+    // Accordingly, send all MAVLINK received packets from UDP to Serial
+    // rc = UDPDataSend(buf, len);
+#elif PROCESS_ANCHOR
+
+#endif
+
     
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
@@ -387,6 +549,10 @@ void TFlowMilesi::onMavlinkAP(const mavlink_message_t &msg, const mavlink_status
         case MAVLINK_MSG_ID_GPS_RAW_INT:
             onMavlinkAP_GPS_RAW_INT(*(const mavlink_gps_raw_int_t *)&msg.payload64);    
             break;
+        case MAVLINK_MSG_ID_VFR_HUD:
+            onMavlinkAP_VFR_HUD(*(const mavlink_vfr_hud_t *)&msg.payload64);    
+            break;
+
         default:
             break;
     }
@@ -501,8 +667,8 @@ int TFlowMilesi::onMavlinkGCManualControl(const mavlink_manual_control_t &man_ct
 
 #define F310 1
 #if F310
-        int jstck_x = man_ctrl.y;
-        int jstck_y = -man_ctrl.x;
+        int jstck_x = man_ctrl.x;
+        int jstck_y = man_ctrl.y;
 #endif
         targetingCtrl(jstck_x, jstck_y, man_ctrl.buttons, prev_buttons);
         prev_buttons = man_ctrl.buttons;
@@ -559,7 +725,7 @@ void TFlowMilesi::onMavlinkGC(const mavlink_message_t &msg, const mavlink_status
     uint16_t len = mavlink_msg_to_send_buffer(buf, &msg);
     int forward_to_ap = 1;
     
-#define TFLOW_AUXGC_MAV_SYSID 2
+#define TFLOW_AUXGC_MAV_SYSID 254
 
     // Check is message received from TFlow auxilary ground control.
     if (msg.msgid == MAVLINK_MSG_ID_MANUAL_CONTROL && msg.sysid == TFLOW_AUXGC_MAV_SYSID) {
@@ -569,7 +735,7 @@ void TFlowMilesi::onMavlinkGC(const mavlink_message_t &msg, const mavlink_status
         //msg.sysid = ???;
         //msg.compid = ???;
     }
-
+    forward_to_ap = 0;  // Delme after debug
     if (forward_to_ap) {
         int rc = TFlowSerial::serialDataSend(buf, len);
 
@@ -613,10 +779,20 @@ void TFlowMilesi::onMavlinkGC(const mavlink_message_t &msg, const mavlink_status
 
 void TFlowMilesi::onUDPMsg(const char *udp_msg, int udp_msg_len)
 {
+    // TODO: rework to complete message RX not parsing byte by byte
+    mavlink_reset_channel_status(MAVLINK_COMM_0);
     for ( int i = 0; i < udp_msg_len; i++ ) {
+#if PROCESS_TRACKER
+        // In Milesi Tracker configuration we act as a hub between GC and AP
         if ( mavlink_parse_char(gc_mav_chan, udp_msg[i], &gc_msg, &gc_status) ) {
             onMavlinkGC(this->gc_msg, this->gc_status);
         }
+#elif PROCESS_ANCHOR
+        // In Milesi Anchor configuration we connected to AP via UDP
+        if (mavlink_parse_char(ap_mav_chan, udp_msg[i], &this->ap_udp_msg, &this->ap_udp_status)) {
+            onMavlinkAP(this->ap_udp_msg, this->ap_udp_status);
+        }
+#endif
     }
 
 }
@@ -626,8 +802,8 @@ int TFlowMilesi::onSerialDataRcv()
     ssize_t bytes_read = read(serial_sck_fd, ap_raw_buf, sizeof(ap_raw_buf));
 
     for ( int i = 0; i < bytes_read; i++ ) {
-        if ( mavlink_parse_char(ap_mav_chan, ap_raw_buf [ i ], &this->ap_msg, &this->ap_status) ) {
-            onMavlinkAP(this->ap_msg, this->ap_status);
+        if ( mavlink_parse_char(ap_mav_chan, ap_raw_buf[i], &this->ap_serial_msg, &this->ap_serial_status) ) {
+            onMavlinkAP(this->ap_serial_msg, this->ap_serial_status);
         }
     }
     
@@ -712,9 +888,10 @@ void TFlowMilesi::_on_mg_msg(struct mg_connection* c, int ev, void* ev_data)
         size_t cert_len = 0;
         size_t key_len = 0;
         struct mg_tls_opts opts = {
+            .ca = {nullptr, 0},         // .ca   = mg_file_read(&mg_fs_posix, "/home/root/cert/ca.crt", NULL)
             .cert = mg_file_read(&mg_fs_posix, "/home/root/cert/server.crt", &cert_len),
             .key  = mg_file_read(&mg_fs_posix, "/home/root/cert/server.key", &key_len),
-            // .ca   = mg_file_read(&mg_fs_posix, "/home/root/cert/ca.crt", NULL)
+            .name = {nullptr, 0}
         };
         opts.cert.len = cert_len;
         opts.key.len = key_len;

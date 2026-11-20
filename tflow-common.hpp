@@ -29,4 +29,5 @@ public:
 
 /* -1 -> never; 0 -> always */
 #define PRESC(_x) static int presc##__COUNTER__##__func__ = 0;\
+    static const int _presc_period = _x+1;\
     if (0 == (presc##__COUNTER__##__func__++ & _x))

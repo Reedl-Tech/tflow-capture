@@ -12,7 +12,7 @@
 #include "../tflow-buf.hpp"
 #include "../tflow-buf-pck.hpp"
 #include "../tflow-ap.hpp" 
-#include "../tflow-udp.hpp"
+#include "../udp/tflow-udp.hpp"
 #include "../tflow-serial.hpp"
 #include "tflow-ap-milesi-cfg.hpp"
 
@@ -20,14 +20,15 @@
 
 #define MILESI_PILOTING_EN         (1 << 10)    // TODO: Rename to TARGETING_ASSIST
 
-#define MILESI_TRGT_SEL_EN         (1 << 9)
-#define MILESI_TRGT_SEL_UP         (1 << 11)
-#define MILESI_TRGT_SEL_DOWN       (1 << 12)
-#define MILESI_TRGT_SEL_LEFT       (1 << 13)
-#define MILESI_TRGT_SEL_RIGHT      (1 << 14)
+#define MILESI_TRGT_SEL_EN         (1 << 4)
+#define MILESI_TRGT_SEL_UP         (1 << 12)
+#define MILESI_TRGT_SEL_DOWN       (1 << 13)
+#define MILESI_TRGT_SEL_LEFT       (1 << 14)
+#define MILESI_TRGT_SEL_RIGHT      (1 << 15)
 
 class TFlowMilesi : public TFlowSerial, public TFlowAP, public TFlowUDP {
 public:
+    static constexpr int TFLOWBUF_MSG_CUSTOM_ANCHOR = (TFlowBufPck::TFLOWBUF_MSG_CUSTOM_ + 2);    // 0x82
 
     // Convert input message to Manual control
 #pragma pack(push, 1)
@@ -51,34 +52,31 @@ public:
 
     // Filled from incoming ATTITUDE message from autopilot on serial interface
     // Based on ox4 Mavlink messages
-    struct imu_milesi_v0 {
+    struct imu_milesi_v2 {
         
-        uint32_t sign;        // IMU1   0x494D5531
+        uint32_t sign;        // MLS2   0x494D5532
         uint32_t tv_sec;      // Local timestamp
         uint32_t tv_usec;     // Local timestamp
-
-        /* Direct translation from Mavlink ATTITUDE_QUATERNION */
-        float qw;
-        float qx;
-        float qy;
-        float qz;
-        float rollspeed;    /*< [rad/s] Roll angular speed*/
-        float pitchspeed;   /*< [rad/s] Pitch angular speed*/
-        float yawspeed;     /*< [rad/s] Yaw angular speed*/
 
         /* Direct translation from Mavlink ATTITUDE */ 
         float roll;         /*< [rad] Roll angle  (-pi..+pi) */
         float pitch;        /*< [rad] Pitch angle (-pi..+pi) */
         float yaw;          /*< [rad] Yaw angle   (-pi..+pi) */
 
-        /* Poke from GIMBAL_DEVICE_ATTITUDE_STATUS */
-        float gimbal_qw;
-        float gimbal_qx;
-        float gimbal_qy;
-        float gimbal_qz;
-        uint16_t gimbal_flags;     /* GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME or GIMBAL_DEVICE_FLAGS_YAW_IN_EARTH_FRAME */
+        float altitude_local;
+        float altitude_msl;
+        float altitude_terrain;
 
+        float loc_ned_x;
+        float loc_ned_y;
+        float loc_ned_z;
 
+        uint8_t gps_fix_type;
+        float   gps_lat;
+        float   gps_lon;
+        float   gps_alt_msl;
+
+        float   airspeed;
     } ap_imu_milesi;                                                                                                       
 
     struct imu_anchor_v0 {
@@ -162,6 +160,7 @@ public:
     void onMavlinkAP_LOCAL_POSITION_NED     (const mavlink_local_position_ned_t      &local_position_ned     );
     void onMavlinkAP_LOCAL_POSITION_NED_COV (const mavlink_local_position_ned_cov_t  &local_position_ned_cov );
     void onMavlinkAP_GPS_RAW_INT            (const mavlink_gps_raw_int_t             &gps_raw_int            );
+    void onMavlinkAP_VFR_HUD                (const mavlink_vfr_hud_t                 &vfr_hud                );
 
     void onMavlinkGC(const mavlink_message_t &msg, const mavlink_status_t &status);  // Mavlink message from Ground Control
     int onMavlinkGCManualControl(const mavlink_manual_control_t &man_ctrl);
@@ -192,6 +191,10 @@ private:
 
     MainContextPtr context;
 
+    struct timespec heart_beat_ts;
+    void sendHeartBeat(const struct timespec &now_ts);
+
+
 #pragma pack(push, 1)
     struct targeting_data {
         uint32_t sign;        // TGT1   0x54475431
@@ -205,19 +208,51 @@ private:
     };
 #pragma pack(pop)
 
+
+
+#pragma pack (push,1)
+struct TFlowAnchorMsg {
+
+    operator TFlowBufPck::pck&() const { return *((TFlowBufPck::pck*)(void*)this); }
+
+    TFlowBufPck::pck_hdr hdr;
+    int32_t    lat;                   // 
+    int32_t    lon;                   // 
+    int32_t    north_azimuth;         // Azimuth angle to North n centidegrees
+    uint8_t    position_quality;      // Position confidence coefficient, accuracy    0 - position can’t be used, 255 - position max accuracy
+
+    float      velocity_N;            // Movement direction
+    float      velocity_E;            // 
+    int32_t    velocity_heading;      // Azimuth angle to North in centi degrees
+    uint8_t    velocity_is_valid;     // 
+
+    uint32_t   sync_time;             // Last position synchronization time (in ms)
+    uint8_t    video_quality;         // Video quality    0 - bad quality … 255 - best quality
+    uint8_t    flags;                // TFlowNavigator synchronization mode    0 - GPS assisted, 1 - IMU assisted, 2 - Standalone.
+};
+#pragma pack(pop)
+
     // Copied into the captured buffer
     uint32_t aux_data_size;
     uint32_t aux_data_len;
     uint8_t *aux_data_buf;
 
     uint8_t ap_raw_buf [ 512 ];
-    mavlink_status_t ap_status;
-    mavlink_message_t ap_msg;
     int ap_mav_chan = 0;
+
+    mavlink_status_t ap_serial_status;
+    mavlink_message_t ap_serial_msg;
+
+    mavlink_status_t ap_udp_status;
+    mavlink_message_t ap_udp_msg;
 
     mavlink_status_t gc_status;
     mavlink_message_t gc_msg;
     int gc_mav_chan = 0;
+
+    mavlink_message_t heartbeat_msg;
+    mavlink_message_t gps_input_msg;    // Is used as temporary storage for generated GPS_INPUT packet. 
+                                        // Filled by data received from TFlowAnchor
 
     // === control over WS (aka Mongoose) ===
     // TODO: move to a dedicated class?

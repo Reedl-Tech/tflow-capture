@@ -48,8 +48,8 @@ add_executable (tflow-capture
     "AP-Milesi/tflow-ap-milesi.cpp"
     "AP-Milesi/tflow-ap-milesi.hpp"
     "AP-Milesi/tflow-ap-milesi-cfg.hpp"
-    "tflow-udp.cpp"
-    "tflow-udp.hpp"
+    "udp/tflow-udp.cpp"
+    "udp/tflow-udp.hpp"
 )
 
 if (CMAKE_VERSION VERSION_GREATER 3.12)
