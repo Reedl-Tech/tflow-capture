@@ -1,109 +1,23 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
-    <ProjectConfiguration Include="6.6-8dev-Fixar|ARM">
-      <Configuration>6.6-8dev-Fixar</Configuration>
-      <Platform>ARM</Platform>
-    </ProjectConfiguration>
     <ProjectConfiguration Include="6.6-8dev-Fixar|ARM64">
       <Configuration>6.6-8dev-Fixar</Configuration>
       <Platform>ARM64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="6.6-8dev-Fixar|x64">
-      <Configuration>6.6-8dev-Fixar</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="6.6-8dev-Fixar|x86">
-      <Configuration>6.6-8dev-Fixar</Configuration>
-      <Platform>x86</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="6.6-8dev|ARM">
-      <Configuration>6.6-8dev</Configuration>
-      <Platform>ARM</Platform>
     </ProjectConfiguration>
     <ProjectConfiguration Include="6.6-8dev|ARM64">
       <Configuration>6.6-8dev</Configuration>
       <Platform>ARM64</Platform>
     </ProjectConfiguration>
-    <ProjectConfiguration Include="6.6-8dev|x64">
-      <Configuration>6.6-8dev</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="6.6-8dev|x86">
-      <Configuration>6.6-8dev</Configuration>
-      <Platform>x86</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="8dev_scarthgap|ARM">
-      <Configuration>8dev_scarthgap</Configuration>
-      <Platform>ARM</Platform>
-    </ProjectConfiguration>
     <ProjectConfiguration Include="8dev_scarthgap|ARM64">
       <Configuration>8dev_scarthgap</Configuration>
       <Platform>ARM64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="8dev_scarthgap|x64">
-      <Configuration>8dev_scarthgap</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="8dev_scarthgap|x86">
-      <Configuration>8dev_scarthgap</Configuration>
-      <Platform>x86</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="imx-Mickledore|ARM">
-      <Configuration>imx-Mickledore</Configuration>
-      <Platform>ARM</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Mickledore-Milesi|ARM">
-      <Configuration>Mickledore-Milesi</Configuration>
-      <Platform>ARM</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Mickledore-Milesi|ARM64">
-      <Configuration>Mickledore-Milesi</Configuration>
-      <Platform>ARM64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Mickledore-Milesi|x64">
-      <Configuration>Mickledore-Milesi</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Mickledore-Milesi|x86">
-      <Configuration>Mickledore-Milesi</Configuration>
-      <Platform>x86</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|ARM">
-      <Configuration>Release</Configuration>
-      <Platform>ARM</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="imx-Mickledore|ARM64">
-      <Configuration>imx-Mickledore</Configuration>
-      <Platform>ARM64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|ARM64">
-      <Configuration>Release</Configuration>
-      <Platform>ARM64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="imx-Mickledore|x86">
-      <Configuration>imx-Mickledore</Configuration>
-      <Platform>x86</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|x86">
-      <Configuration>Release</Configuration>
-      <Platform>x86</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="imx-Mickledore|x64">
-      <Configuration>imx-Mickledore</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|x64">
-      <Configuration>Release</Configuration>
-      <Platform>x64</Platform>
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\AP-Milesi\tflow-ap-milesi-if.cpp" />
     <ClCompile Include="..\AP-Milesi\tflow-ap-milesi.cpp" />
     <ClCompile Include="..\main.cpp">
-      <RemoteCopyFile Condition="'$(Configuration)|$(Platform)'=='imx-Mickledore|ARM64'">true</RemoteCopyFile>
-      <RemoteCopyFile Condition="'$(Configuration)|$(Platform)'=='Mickledore-Milesi|ARM64'">true</RemoteCopyFile>
       <RemoteCopyFile Condition="'$(Configuration)|$(Platform)'=='6.6-8dev|ARM64'">true</RemoteCopyFile>
       <RemoteCopyFile Condition="'$(Configuration)|$(Platform)'=='8dev_scarthgap|ARM64'">true</RemoteCopyFile>
       <RemoteCopyFile Condition="'$(Configuration)|$(Platform)'=='6.6-8dev-Fixar|ARM64'">true</RemoteCopyFile>
@@ -118,7 +32,7 @@
     <ClCompile Include="..\tflow-player.cpp" />
     <ClCompile Include="..\tflow-capture-v4l2.cpp" />
     <ClCompile Include="..\tflow-serial.cpp" />
-    <ClCompile Include="..\tflow-udp.cpp" />
+    <ClCompile Include="..\udp\tflow-udp.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\CMakeLists.txt" />
@@ -391,7 +305,7 @@
     <ClInclude Include="..\tflow-player.h" />
     <ClInclude Include="..\tflow-capture-v4l2.hpp" />
     <ClInclude Include="..\tflow-serial.hpp" />
-    <ClInclude Include="..\tflow-udp.hpp" />
+    <ClInclude Include="..\udp\tflow-udp.hpp" />
     <ClInclude Include="buildin.h" />
   </ItemGroup>
   <ItemGroup>
@@ -410,26 +324,6 @@
     <ProjectName>tflow-capture</ProjectName>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-    <ConfigurationType>Makefile</ConfigurationType>
-    <RemoteRootDir>~/compulab-nxp-bsp/build-ucm-imx8m-plus/workspace/sources/</RemoteRootDir>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='imx-Mickledore|ARM64'" Label="Configuration">
-    <UseDebugLibraries>true</UseDebugLibraries>
-    <ConfigurationType>Makefile</ConfigurationType>
-    <RemoteRootDir>~/compulab-nxp-bsp/build-ucm-imx8m-plus/workspace/sources/tflow-capture</RemoteRootDir>
-    <RemoteProjectRelDir>
-    </RemoteProjectRelDir>
-    <UseCompiler>true</UseCompiler>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Mickledore-Milesi|ARM64'" Label="Configuration">
-    <UseDebugLibraries>true</UseDebugLibraries>
-    <ConfigurationType>Makefile</ConfigurationType>
-    <RemoteRootDir>~/compulab-nxp-bsp/build-ucm-imx8m-plus/workspace/sources/tflow-capture</RemoteRootDir>
-    <RemoteProjectRelDir />
-    <UseCompiler>true</UseCompiler>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='6.6-8dev|ARM64'" Label="Configuration">
     <UseDebugLibraries>true</UseDebugLibraries>
     <ConfigurationType>Makefile</ConfigurationType>
@@ -449,33 +343,13 @@
     <ConfigurationType>Makefile</ConfigurationType>
     <RemoteRootDir>~/8dev/compulab-nxp-bsp/build-ucm-imx8m-plus-bubo/workspace/sources/tflow-capture</RemoteRootDir>
     <RemoteProjectRelDir />
-    <UseCompiler>false</UseCompiler>
+    <UseCompiler>true</UseCompiler>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings" />
   <ImportGroup Label="Shared" />
   <ImportGroup Label="PropertySheets" />
   <PropertyGroup Label="UserMacros" />
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='imx-Mickledore|ARM64'">
-    <OutDir>
-    </OutDir>
-    <RemoteDeployDir>
-    </RemoteDeployDir>
-    <RemoteBuildCommandLine>pwd &amp;&amp; ./build.sh compile</RemoteBuildCommandLine>
-    <RemoteCleanCommandLine>pwd &amp;&amp; ./build.sh cleanstate</RemoteCleanCommandLine>
-    <RemoteBuildOutputs>../oe-workdir/tflow-capture-1.0/tflow-capture</RemoteBuildOutputs>
-    <NMakeIncludeSearchPath>.;..;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include;..\..\ucm-imx8mp-staging\recipe-sysroot-native\usr\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\c++\12.3.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\blkid;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\giomm-2.4;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\gio-unix-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\glib-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\glibmm-2.4;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\gstreamer-1.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\libmount;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\sigc++-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\giomm-2.4\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\glib-2.0\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\glibmm-2.4\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\sigc++-2.0\include</NMakeIncludeSearchPath>
-    <NMakeForcedIncludes>buildin.h;$(NMakeForcedIncludes)</NMakeForcedIncludes>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Mickledore-Milesi|ARM64'">
-    <OutDir />
-    <RemoteDeployDir />
-    <RemoteBuildCommandLine>pwd &amp;&amp; ./build.sh compile</RemoteBuildCommandLine>
-    <RemoteCleanCommandLine>pwd &amp;&amp; ./build.sh cleanstate</RemoteCleanCommandLine>
-    <RemoteBuildOutputs>../oe-workdir/tflow-capture-1.0/tflow-capture</RemoteBuildOutputs>
-    <NMakeIncludeSearchPath>.;..;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include;..\..\ucm-imx8mp-staging\recipe-sysroot-native\usr\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\c++\12.3.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\blkid;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\giomm-2.4;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\gio-unix-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\glib-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\glibmm-2.4;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\gstreamer-1.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\libmount;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\sigc++-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\giomm-2.4\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\glib-2.0\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\glibmm-2.4\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\sigc++-2.0\include</NMakeIncludeSearchPath>
-    <NMakeForcedIncludes>buildin.h;$(NMakeForcedIncludes)</NMakeForcedIncludes>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='6.6-8dev|ARM64'">
     <OutDir />
     <RemoteDeployDir />
@@ -497,35 +371,15 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='6.6-8dev-Fixar|ARM64'">
     <OutDir />
     <RemoteDeployDir />
-    <RemoteBuildCommandLine>pwd &amp;&amp; ./build-6.6-8dev-Fixar.sh compile</RemoteBuildCommandLine>
-    <RemoteCleanCommandLine>pwd &amp;&amp; ./build-6.6-8dev-Fixar.sh cleansstate</RemoteCleanCommandLine>
+    <RemoteBuildCommandLine>pwd &amp;&amp; ./build-8dev-Fixar.sh compile</RemoteBuildCommandLine>
+    <RemoteCleanCommandLine>pwd &amp;&amp; ./build-8dev-Fixar.sh cleanstate</RemoteCleanCommandLine>
     <RemoteBuildOutputs>../oe-workdir/tflow-capture-1.0/tflow-capture</RemoteBuildOutputs>
-    <NMakeIncludeSearchPath>.;..;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include;..\..\ucm-imx8mp-staging\recipe-sysroot-native\usr\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\c++\12.3.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\blkid;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\giomm-2.4;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\gio-unix-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\glib-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\glibmm-2.4;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\gstreamer-1.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\libmount;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\sigc++-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\giomm-2.4\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\glib-2.0\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\glibmm-2.4\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\sigc++-2.0\include</NMakeIncludeSearchPath>
+    <NMakeIncludeSearchPath>.\;..\;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include;..\..\ucm-imx8mp-staging\recipe-sysroot-native\usr\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\c++\12.3.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\blkid;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\giomm-2.4;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\gio-unix-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\glib-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\glibmm-2.4;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\gstreamer-1.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\libmount;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\include\sigc++-2.0;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\giomm-2.4\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\glib-2.0\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\glibmm-2.4\include;..\..\ucm-imx8mp-staging\recipe-sysroot\usr\lib\sigc++-2.0\include</NMakeIncludeSearchPath>
     <NMakeForcedIncludes>buildin.h;$(NMakeForcedIncludes)</NMakeForcedIncludes>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
-    <RemoteBuildCommandLine>pwd</RemoteBuildCommandLine>
-    <RemoteCopySourceMethod>rsync</RemoteCopySourceMethod>
-  </PropertyGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='imx-Mickledore|ARM64'">
-    <PostBuildEvent>
-      <Command>pscp $(OutDir)tflow-capture root@192.168.2.2:/home/root</Command>
-    </PostBuildEvent>
-    <ClCompile>
-      <CppLanguageStandard>c++17</CppLanguageStandard>
-    </ClCompile>
-  </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Mickledore-Milesi|ARM64'">
-    <PostBuildEvent>
-      <Command>pscp $(OutDir)tflow-capture root@192.168.2.2:/home/root</Command>
-    </PostBuildEvent>
-    <ClCompile>
-      <CppLanguageStandard>gnu++20</CppLanguageStandard>
-    </ClCompile>
-  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='6.6-8dev|ARM64'">
     <PostBuildEvent>
-      <Command>pscp $(OutDir)tflow-capture root@192.168.2.2:/home/root</Command>
+      <Command>pscp $(OutDir)tflow-capture root@192.168.128.77:/home/root</Command>
     </PostBuildEvent>
     <ClCompile>
       <CppLanguageStandard>gnu++11</CppLanguageStandard>
@@ -533,7 +387,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='8dev_scarthgap|ARM64'">
     <PostBuildEvent>
-      <Command>pscp $(OutDir)tflow-capture root@192.168.2.3:/root</Command>
+      <Command>pscp $(OutDir)tflow-capture root@192.168.2.2:/root</Command>
     </PostBuildEvent>
     <ClCompile>
       <CppLanguageStandard>gnu++11</CppLanguageStandard>
@@ -541,7 +395,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='6.6-8dev-Fixar|ARM64'">
     <PostBuildEvent>
-      <Command>pscp $(OutDir)tflow-capture root@192.168.2.4:/root</Command>
+      <Command>pscp $(OutDir)tflow-capture root@192.168.2.77:/root</Command>
     </PostBuildEvent>
     <ClCompile>
       <CppLanguageStandard>gnu++11</CppLanguageStandard>

@@ -2,8 +2,8 @@
 #include <arpa/inet.h>
 #include <netinet/ip.h>
 
-#include "tflow-common.hpp"
-#include "tflow-glib.hpp"
+#include "../tflow-glib.hpp"
+#include "../tflow-common.hpp"
 
 class TFlowUDP {
 

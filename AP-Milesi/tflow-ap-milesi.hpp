@@ -12,22 +12,20 @@
 #include "../tflow-buf.hpp"
 #include "../tflow-buf-pck.hpp"
 #include "../tflow-ap.hpp" 
-#include "../tflow-udp.hpp"
+#include "../udp/tflow-udp.hpp"
 #include "../tflow-serial.hpp"
 #include "tflow-ap-milesi-cfg.hpp"
 
 #define JSTCK_DEAD_ZONE 10
 
 #define MILESI_PILOTING_EN         (1 << 10)    // TODO: Rename to TARGETING_ASSIST
-
+#define MILESI_TRGT_SEL_STOP       (1 << 0)
+#define MILESI_TRGT_SEL_START      (1 << 3)
 #define MILESI_TRGT_SEL_EN         (1 << 4)
 #define MILESI_TRGT_SEL_UP         (1 << 12)
 #define MILESI_TRGT_SEL_DOWN       (1 << 13)
 #define MILESI_TRGT_SEL_LEFT       (1 << 14)
 #define MILESI_TRGT_SEL_RIGHT      (1 << 15)
-
-#define MILESI_TRGT_SEL_START      (1 << 3)
-#define MILESI_TRGT_SEL_STOP       (1 << 0)
 
 class TFlowMilesi : public TFlowSerial, public TFlowAP, public TFlowUDP {
 public:
@@ -79,6 +77,7 @@ public:
         float   gps_lon;
         float   gps_alt_msl;
 
+        float   airspeed;
     } ap_imu_milesi;                                                                                                       
 
     struct imu_anchor_v0 {
@@ -162,6 +161,7 @@ public:
     void onMavlinkAP_LOCAL_POSITION_NED     (const mavlink_local_position_ned_t      &local_position_ned     );
     void onMavlinkAP_LOCAL_POSITION_NED_COV (const mavlink_local_position_ned_cov_t  &local_position_ned_cov );
     void onMavlinkAP_GPS_RAW_INT            (const mavlink_gps_raw_int_t             &gps_raw_int            );
+    void onMavlinkAP_VFR_HUD                (const mavlink_vfr_hud_t                 &vfr_hud                );
 
     void onMavlinkGC(const mavlink_message_t &msg, const mavlink_status_t &status);  // Mavlink message from Ground Control
     int onMavlinkGCManualControl(const mavlink_manual_control_t &man_ctrl);

@@ -69,6 +69,22 @@ TFlowMilesi::TFlowMilesi(MainContextPtr _context, const TFlowMilesiCfg::cfg_mile
     aux_data_buf = (uint8_t*)calloc(1, aux_data_size);
 
     ap_imu_milesi.sign = 0x4D4C5332;   // MLS2
+
+    ap_imu_milesi.roll             = NAN;   /*< [rad] Roll angle  (-pi..+pi) */
+    ap_imu_milesi.pitch            = NAN;   /*< [rad] Pitch angle (-pi..+pi) */
+    ap_imu_milesi.yaw              = NAN;   /*< [rad] Yaw angle   (-pi..+pi) */
+    ap_imu_milesi.altitude_local   = NAN;
+    ap_imu_milesi.altitude_msl     = NAN;
+    ap_imu_milesi.altitude_terrain = NAN;
+    ap_imu_milesi.loc_ned_x        = NAN;
+    ap_imu_milesi.loc_ned_y        = NAN;
+    ap_imu_milesi.loc_ned_z        = NAN;
+    ap_imu_milesi.gps_fix_type     = 0;
+    ap_imu_milesi.gps_lat          = NAN;
+    ap_imu_milesi.gps_lon          = NAN;
+    ap_imu_milesi.gps_alt_msl      = NAN;
+    ap_imu_milesi.airspeed         = NAN;
+
     ap_imu_anchor.sign = 0x414E4331;   // ANC1
     
     user_jstk_ctrl.sign = 0x4A53544B;   // JSTK
@@ -405,7 +421,7 @@ void TFlowMilesi::onMavlinkAP_GLOBAL_POSITION_INT_COV(const mavlink_global_posit
     //ap_imu_anchor.gps_lon     = (float)global_position_int_cov.lon / 1e+7f;
     //ap_imu_anchor.gps_alt_msl = (float)global_position_int_cov.alt / 1000;
 
-    PRESC(0x1F) {
+    PRESC(-1) {
         g_info("GLOBAL_POSITION_INT_COV: est=%d lat=%5.1f lon=%5.1f alt=%5.1f ralt=%5.1f",
             (int)global_position_int_cov.estimator_type,
             (float)global_position_int_cov.lat / 1e+7f,
@@ -427,7 +443,7 @@ void TFlowMilesi::onMavlinkAP_GLOBAL_POSITION_INT(const mavlink_global_position_
 #endif
 
     PRESC(0x3F) {
-        g_info("GLOBAL_POSITION_INT: lat=%5.1f lon=%5.1f alt=%5.1f ralt=%5.1f",
+        g_info("GLOBAL_POSITION_INT: lat=%8.5f lon=%8.5f alt=%5.1f ralt=%5.1f",
             (float)global_position_int.lat / 1e+7f,
             (float)global_position_int.lon / 1e+7f,
             (float)global_position_int.alt / 1000,             // In meters
@@ -436,13 +452,23 @@ void TFlowMilesi::onMavlinkAP_GLOBAL_POSITION_INT(const mavlink_global_position_
 }
 void TFlowMilesi::onMavlinkAP_GPS_RAW_INT(const mavlink_gps_raw_int_t& gps_raw_int)
 {
-    PRESC(0x1F) {
-        g_info("GPS_RAW_INT: lat=%5.1f lon=%5.1f alt=%5.1f",
+    PRESC(-1) {
+        g_info("GPS_RAW_INT: lat=%8.5f lon=%8.5f alt=%5.1f",
             (float)gps_raw_int.lat / 1e+7f,
             (float)gps_raw_int.lon / 1e+7f,
             (float)gps_raw_int.alt / 1000);    // In meters
     }
 }
+
+void TFlowMilesi::onMavlinkAP_VFR_HUD(const mavlink_vfr_hud_t& vfr_hud)
+{
+    ap_imu_milesi.airspeed = vfr_hud.airspeed;
+    PRESC(0x03) {
+        g_info("VFR_HUD: airspeedt=%5.1f",
+            vfr_hud.airspeed);
+    }
+}
+
 void TFlowMilesi::onMavlinkAP_LOCAL_POSITION_NED_COV(const mavlink_local_position_ned_cov_t& local_position_ned_cov)
 {
     PRESC(0x1F) {
@@ -524,6 +550,10 @@ void TFlowMilesi::onMavlinkAP(const mavlink_message_t &msg, const mavlink_status
         case MAVLINK_MSG_ID_GPS_RAW_INT:
             onMavlinkAP_GPS_RAW_INT(*(const mavlink_gps_raw_int_t *)&msg.payload64);    
             break;
+        case MAVLINK_MSG_ID_VFR_HUD:
+            onMavlinkAP_VFR_HUD(*(const mavlink_vfr_hud_t *)&msg.payload64);    
+            break;
+
         default:
             break;
     }

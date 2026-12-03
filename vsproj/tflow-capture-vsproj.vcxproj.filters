@@ -20,7 +20,6 @@
       <Filter>tflow-buf</Filter>
     </ClCompile>
     <ClCompile Include="..\tflow-player.cpp" />
-    <ClCompile Include="..\tflow-udp.cpp" />
     <ClCompile Include="..\AP-Milesi\tflow-ap-milesi.cpp">
       <Filter>AP-Milesi</Filter>
     </ClCompile>
@@ -29,6 +28,9 @@
     </ClCompile>
     <ClCompile Include="..\tflow-serial.cpp" />
     <ClCompile Include="..\mongoose.c" />
+    <ClCompile Include="..\udp\tflow-udp.cpp">
+      <Filter>udp</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\CMakeLists.txt" />
@@ -804,7 +806,6 @@
     <ClInclude Include="..\mavlink\standard\version.h">
       <Filter>AP-Milesi\mavlink\standard</Filter>
     </ClInclude>
-    <ClInclude Include="..\tflow-udp.hpp" />
     <ClInclude Include="..\AP-Milesi\tflow-ap-milesi.hpp">
       <Filter>AP-Milesi</Filter>
     </ClInclude>
@@ -817,6 +818,9 @@
     </ClInclude>
     <ClInclude Include="..\tflow-ap.hpp" />
     <ClInclude Include="..\mongoose.h" />
+    <ClInclude Include="..\udp\tflow-udp.hpp">
+      <Filter>udp</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="V4L2Device">
@@ -842,6 +846,9 @@
     </Filter>
     <Filter Include="AP-Milesi\mavlink\standard">
       <UniqueIdentifier>{6edfe0e7-493c-4bda-8166-8c28b5cb17c9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="udp">
+      <UniqueIdentifier>{3752db69-f826-4d63-b931-e53ef35ad302}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

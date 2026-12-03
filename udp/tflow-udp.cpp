@@ -1,4 +1,4 @@
-#include "tflow-build-cfg.hpp"
+#include "../tflow-build-cfg.hpp"
 #include <cassert>
 #include <functional>
 
@@ -12,9 +12,9 @@
 #include <netinet/ip.h>
 
 
-#include "tflow-common.hpp"
-#include "tflow-glib.hpp"
-//#include "tflow-perfmon.hpp"
+#include "../tflow-glib.hpp"
+#include "../tflow-common.hpp"
+
 
 #include "tflow-udp.hpp"
 
